@@ -39,6 +39,7 @@ Single-cycle datapath — every instruction completes in one clock cycle.
 | `src/control.v` | Main control unit — generates all datapath control signals from opcode |
 | `src/dmem.v` | Data memory (RAM) — used by lw/sw instructions |
 | `src/top.v` | Top-level — wires all modules together into a complete processor |
+| `src/riscv_core.v` | Synthesizable ASIC core — exposes Harvard IMEM/DMEM bus interfaces for Genus & Innovus |
 
 ### Datapath
 
@@ -211,7 +212,64 @@ Every module was built and verified independently before integration:
 - Modular hardware design with individual self-checking testbenches
 - Digital design fundamentals — FSMs, datapaths, control units, muxes
 - Instruction decode, immediate sign-extension, hazard-free single-cycle control
-- Open-source EDA toolchain — Icarus Verilog, GTKWave, Yosys
+- Open-source EDA toolchain — Icarus Verilog, GTKWave, Verilator
+- Commercial ASIC RTL-to-GDSII flow — Cadence Genus, Innovus, and SimVision (45nm `gsclib045`)
+
+---
+
+## ASIC RTL-to-GDSII Implementation (Cadence 45nm `gsclib045`)
+
+The synthesizable core ([`src/riscv_core.v`](src/riscv_core.v)) was taken through a complete RTL-to-GDSII physical implementation flow using **Cadence Genus 21.1** (synthesis) and **Cadence Innovus 21.1** (floorplanning, power grid, placement, CTS, routing, and signoff) targeting the **45nm `gsclib045`** standard cell library at **200 MHz** (`5.0 ns` clock period).
+
+### Post-Route PPA & Signoff Summary
+
+| Metric | Result | Tool / Corner |
+|---|---|---|
+| **Target Clock Frequency** | **200 MHz** (`5.0 ns`) | Cadence Genus / Innovus |
+| **Post-Route Setup Slack (WNS / TNS)** | **+0.040 ns** / **0.000 ns** (0 violating paths) | Innovus OCV (`slow.lib`, 125 °C) |
+| **Post-Route Hold Slack (WNS / TNS)** | **+0.025 ns** / **0.000 ns** (0 violating paths) | Innovus OCV (`fast.lib`, 0 °C) |
+| **Core Area / Chip Area** | **28,982.45 $\mu\text{m}^2$** / **37,792.67 $\mu\text{m}^2$** | Innovus (`66.02%` logic density, 99 rows) |
+| **Standard Cell Logic Area** | **19,135.24 $\mu\text{m}^2$** (`6,012` synthesized cells, `1,024` FFs) | Genus / Innovus |
+| **Total Post-Route Power** | **3.716 mW** (Internal: `2.572 mW`, Switching: `1.143 mW`, Leakage: `0.730 uW`) | Innovus (`VDD = 1.08 V`) |
+| **Total Routed Wirelength** | **189,842.14 $\mu\text{m}$** (Metal1–Metal8) | Innovus NanoRoute |
+| **Signoff DRC & Connectivity** | **0 DRC violations**, **0 connectivity errors** | `verify_drc` / `verifyConnectivity` |
+
+### Synthesized Hierarchical Area Breakdown (Genus 45nm)
+
+| Instance | Module | Cell Count | Cell Area ($\mu\text{m}^2$) |
+|---|---|---:|---:|
+| `REGFILE` | `regfile` | 4,056 | 13,539.34 |
+| `ALU` | `alu` | 1,113 | 2,870.27 |
+| `PC` | `pc` | 46 | 248.29 |
+| `IMMGEN` | `immgen` | 83 | 199.51 |
+| `CTRL` | `control` | 28 | 82.92 |
+| `ALUCTRL` | `alu_ctrl` | 16 | 43.90 |
+
+### Visualizations
+
+#### 1. Placed & Routed Silicon Layout (Cadence Innovus)
+![Innovus Physical Layout](docs/images/innovus_physical_layout.png)
+
+#### 2. Module Hierarchy Floorplan — Amoeba View (Cadence Innovus)
+![Innovus Amoeba Module View](docs/images/innovus_amoeba_modules.png)
+
+#### 3. Power Grid & Synthesized Clock Tree (Cadence Innovus)
+![Innovus Floorplan and CTS](docs/images/innovus_floorplan_cts.png)
+
+#### 4. Full RV32I Instruction Execution Waveform (Cadence SimVision)
+![SimVision Waveform](docs/images/simvision_waveform.png)
+
+### Reproducing the Cadence Flow
+
+```bash
+source /nfsTOOLS/cadence_tools
+
+# 1. Logic Synthesis (Cadence Genus)
+cd cadence/synth && genus -batch -files genus_synth.tcl
+
+# 2. Place & Route + GDSII Signoff (Cadence Innovus)
+cd ../pnr && innovus -no_gui -files innovus_pnr.tcl
+```
 
 ---
 

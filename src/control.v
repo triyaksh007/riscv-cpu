@@ -74,6 +74,8 @@ module control (
                 alu_src   = 1;
                 jump      = 1;
             end
+
+            default: ; // defaults already assigned above
         endcase
     end
 

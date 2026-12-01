@@ -96,8 +96,10 @@ module top (
         .read_data(mem_read_data)
     );
 
-    // ── Write-back mux (MemtoReg) ────────────────────
-    assign write_back = mem_to_reg ? mem_read_data : alu_result;
+    // ── Write-back mux (MemtoReg / JAL-JALR link) ────
+    assign write_back = jump       ? pc_plus4      :
+                        mem_to_reg ? mem_read_data :
+                                     alu_result;
 
     // ── PC logic ─────────────────────────────────────
     assign branch_target = pc_out + imm;
@@ -105,7 +107,8 @@ module top (
                            (read_data1 + imm) & ~32'b1 :  // jalr
                            pc_out + imm;                   // jal
 
-    wire branch_taken = branch & zero;
+    wire branch_cond  = (funct3 == 3'b001) ? ~zero : zero; // bne vs beq
+    wire branch_taken = branch & branch_cond;
 
     assign next_pc = jump         ? jump_target   :
                      branch_taken ? branch_target  :

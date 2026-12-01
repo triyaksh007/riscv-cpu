@@ -10,6 +10,6 @@ module imem (
     end
 
     // word-addressed read — divide byte address by 4
-    assign instr = mem[addr[31:2]];
+    assign instr = mem[addr[9:2]];
 
 endmodule

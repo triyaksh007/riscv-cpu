@@ -1,0 +1,47 @@
+# Cadence SimVision Waveform Visualization Script for RV32I Core
+set w [window new WaveWindow -name "RISC-V RV32I Core - Cadence SimVision" -geometry 1880x1040+10+10]
+window geometry $w 1880x1040+10+10
+
+waveform add -using $w -signals {
+    TOP.riscv_core.clk
+    TOP.riscv_core.rst
+    TOP.riscv_core.pc_out
+    TOP.riscv_core.instr
+    TOP.riscv_core.next_pc
+    TOP.riscv_core.opcode
+    TOP.riscv_core.rs1
+    TOP.riscv_core.rs2
+    TOP.riscv_core.rd
+    TOP.riscv_core.reg_write
+    TOP.riscv_core.branch_taken
+    TOP.riscv_core.jump
+    TOP.riscv_core.read_data1
+    TOP.riscv_core.read_data2
+    TOP.riscv_core.imm
+    TOP.riscv_core.alu_ctrl
+    TOP.riscv_core.alu_result
+    TOP.riscv_core.zero
+    TOP.riscv_core.dmem_we
+    TOP.riscv_core.dmem_re
+    TOP.riscv_core.dmem_addr
+    TOP.riscv_core.dmem_wdata
+    TOP.riscv_core.dmem_rdata
+    TOP.riscv_core.write_back
+}
+
+waveform xview limits 0ns 340ns
+
+# Dismiss startup dialogs once they appear and raise WaveWindow
+after 2500 {
+    foreach tkwin [winfo children .] {
+        catch {
+            set t [wm title $tkwin]
+            if {[string match "*What*" $t] || [string match "*Memory*" $t] || [string match "*Console*" $t]} {
+                wm withdraw $tkwin
+            }
+            if {[string match "*RISC-V*" $t]} {
+                raise $tkwin
+            }
+        }
+    }
+}
